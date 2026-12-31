@@ -1,10 +1,112 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Siaga Pekanbaru Biru</title>
-<meta http-equiv="refresh" content="0; url=https://muse.ai/s/siaga-pekanbaru-biru-xlr71b9rpxrlxd/g8-lSCOJZrqSQyvBhKq5WndFCwhl9_Ss2S0sgjoCvlw">
-<style>body{margin:0;font-family:system-ui;background:#eaf2fb;color:#0d2f57;display:grid;place-items:center;min-height:100vh;text-align:center;padding:20px}a{background:#1565c0;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:700}</style>
-</head><body><div><h1>Siaga Pekanbaru Biru</h1><p>Membuka aplikasi laporan banjir warga Pekanbaru...</p>
-<p><a href="https://muse.ai/s/siaga-pekanbaru-biru-xlr71b9rpxrlxd/g8-lSCOJZrqSQyvBhKq5WndFCwhl9_Ss2S0sgjoCvlw">Buka Siaga Pekanbaru Biru</a></p></div>
-<script>location.replace("https://muse.ai/s/siaga-pekanbaru-biru-xlr71b9rpxrlxd/g8-lSCOJZrqSQyvBhKq5WndFCwhl9_Ss2S0sgjoCvlw")</script>
-</body></html>
+<title>Siaga Pekanbaru</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#eaf2fb;color:#0d2f57}
+header{background:#1565c0;color:#fff;padding:18px}header h1{margin:0}
+main{max-width:760px;margin:auto;padding:16px 16px 90px}
+.kartu{background:#fff;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 2px 10px #0001}
+input,select,textarea,button{width:100%;padding:12px;margin:6px 0;border:1px solid #bcd6f5;border-radius:10px;font:inherit}
+button{background:#1565c0;color:#fff;border:0;font-weight:700;cursor:pointer}
+button:hover{background:#f59e0b}.kecil{font-size:13px;color:#4a6b8a}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;box-shadow:0 -2px 10px #0002}
+nav button{background:none;color:#0d2f57;border-radius:0}nav button.aktif{color:#1565c0;text-decoration:underline}
+.bagian{display:none}.bagian.aktif{display:block;animation:muncul .35s}
+@keyframes muncul{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+#peta{height:360px;border-radius:14px}.peringatan{background:#fff3cd;border:1px solid #f59e0b}
+</style></head><body>
+<header><h1>Siaga Pekanbaru</h1><div id="sapaan">Halo, warga Pekanbaru</div>
+<div class="kecil" style="color:#dbeafe">● LIVE <span id="jam"></span></div>
+<button onclick="masuk()">Masuk dengan Google</button></header>
+<main>
+<section id="beranda" class="bagian aktif">
+<div id="peringatan"></div>
+<div class="kartu"><h2>Ringkasan</h2><p id="statistik"></p>
+<a href="tel:112"><button>Darurat 112</button></a></div>
+<div class="kartu"><h2>Cuaca sekarang</h2><p id="cuaca">Memuat cuaca...</p></div>
+<div class="kartu"><h2>Laporan terbaru</h2><div id="terbaru"></div></div></section>
+
+<section id="laporan" class="bagian">
+<div class="kartu"><h2>Buat laporan</h2>
+<input id="nama" placeholder="Nama pelapor">
+<select id="kategori"><option>Banjir/Genangan</option><option>Drainase Tersumbat</option>
+<option>Sampah Menumpuk</option><option>Jalan Rusak</option></select>
+<input id="lokasi" placeholder="Lokasi, contoh Jl. HR Soebrantas">
+<select id="kecamatan"></select>
+<input id="tinggi" type="number" placeholder="Ketinggian air (cm)">
+<select id="urgensi"><option>Rendah</option><option>Sedang</option><option>Tinggi</option></select>
+<textarea id="keterangan" placeholder="Keterangan"></textarea>
+<button onclick="kirimLaporan()">Kirim laporan</button></div>
+<div class="kartu"><h2>Semua laporan</h2>
+<select id="filter" onchange="tampilkan()"><option value="">Semua kategori</option>
+<option>Banjir/Genangan</option><option>Drainase Tersumbat</option>
+<option>Sampah Menumpuk</option><option>Jalan Rusak</option></select>
+<div id="daftar"></div></div></section>
+
+<section id="cuacaB" class="bagian"><div class="kartu"><h2>Prakiraan 7 hari</h2>
+<div id="prakiraan">Memuat...</div></div></section>
+
+<section id="petaB" class="bagian"><div class="kartu"><h2>Peta titik rawan</h2>
+<div id="peta"></div><p class="kecil">Titik rawan adalah data contoh awal, bukan data resmi realtime.</p></div></section>
+
+<section id="panduan" class="bagian"><div class="kartu"><h2>Panduan siaga banjir</h2>
+<p><b>Sebelum:</b> siapkan dokumen, obat, senter, dan power bank dalam tas siaga.</p>
+<p><b>Saat air masuk:</b> matikan listrik, pindah ke tempat tinggi, jangan menerobos genangan.</p>
+<p><b>Sesudah:</b> bersihkan lumpur, waspadai kabel listrik, hubungi 112 bila darurat.</p></div></section>
+</main>
+<nav>
+<button class="aktif" onclick="buka('beranda',this)">Beranda</button>
+<button onclick="buka('laporan',this)">Laporan</button>
+<button onclick="buka('cuacaB',this)">Cuaca</button>
+<button onclick="buka('petaB',this);setTimeout(buatPeta,100)">Peta</button>
+<button onclick="buka('panduan',this)">Panduan</button></nav>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const KEC=["Tampan","Marpoyan Damai","Bukit Raya","Tenayan Raya","Kulim","Sail","Pekanbaru Kota","Sukajadi","Senapelan","Lima Puluh","Payung Sekaki","Rumbai","Rumbai Barat","Rumbai Timur","Binawidya"];
+kecamatan.innerHTML=KEC.map(k=>`<option>${k}</option>`).join("");
+let laporan=JSON.parse(localStorage.getItem("laporan")||"[]");
+function buka(id,btn){document.querySelectorAll(".bagian").forEach(x=>x.classList.remove("aktif"));
+document.getElementById(id).classList.add("aktif");
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("aktif"));btn.classList.add("aktif")}
+function simpan(){localStorage.setItem("laporan",JSON.stringify(laporan));tampilkan()}
+function kirimLaporan(){laporan.unshift({nama:nama.value,kategori:kategori.value,lokasi:lokasi.value,
+kecamatan:kecamatan.value,tinggi:tinggi.value,urgensi:urgensi.value,keterangan:keterangan.value,
+status:"Baru",dukungan:0,waktu:new Date().toLocaleString("id-ID")});simpan();alert("Laporan terkirim")}
+function dukung(i){laporan[i].dukungan++;simpan()}
+function gantiStatus(i){const s=["Baru","Diproses","Selesai"];
+laporan[i].status=s[(s.indexOf(laporan[i].status)+1)%3];simpan()}
+function kartu(l,i){return `<div class="kartu"><b>${l.kategori}</b> — ${l.lokasi} (${l.kecamatan})<br>
+<span class="kecil">${l.waktu} • Urgensi ${l.urgensi} • Status ${l.status}</span>
+<p>${l.keterangan||""} ${l.tinggi?`Ketinggian air: ${l.tinggi} cm.`:""}</p>
+<button onclick="dukung(${i})">Saya juga terdampak (${l.dukungan})</button>
+<button onclick="gantiStatus(${i})">Ganti status</button>
+<a target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent(l.lokasi+" "+l.kecamatan+" Pekanbaru")}">Buka di Google Maps</a></div>`}
+function tampilkan(){const f=filter.value;
+daftar.innerHTML=laporan.map((l,i)=>({l,i})).filter(x=>!f||x.l.kategori==f).map(x=>kartu(x.l,x.i)).join("")||"Belum ada laporan.";
+terbaru.innerHTML=laporan.slice(0,3).map((l,i)=>kartu(l,i)).join("")||"Belum ada laporan.";
+statistik.textContent=`${laporan.filter(l=>l.status!="Selesai").length} laporan aktif • 11 titik rawan • ${laporan.filter(l=>l.kategori=="Drainase Tersumbat").length} drainase tersumbat`}
+async function ambilCuaca(){try{const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=0.5071&longitude=101.4478&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FJakarta");
+const d=await r.json(),c=d.current;
+cuaca.textContent=`${c.temperature_2m}°C • Kelembapan ${c.relative_humidity_2m}% • Angin ${c.wind_speed_10m} km/jam`;
+prakiraan.innerHTML=d.daily.time.map((t,i)=>`<p>${t}: ${d.daily.temperature_2m_min[i]}–${d.daily.temperature_2m_max[i]}°C, peluang hujan ${d.daily.precipitation_probability_max[i]}%</p>`).join("");
+if(d.daily.precipitation_probability_max[0]>=70)peringatan.innerHTML='<div class="kartu peringatan"><b>Siaga banjir:</b> peluang hujan hari ini tinggi, waspadai genangan.</div>';
+}catch(e){cuaca.textContent="Cuaca gagal dimuat, cek internet."}}
+let petaDibuat=false;
+function buatPeta(){if(petaDibuat)return;petaDibuat=true;
+const peta=L.map("peta").setView([0.5071,101.4478],12);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+{attribution:"Esri, OpenStreetMap contributors"}).addTo(peta);
+[["HR Soebrantas/Panam",0.463,101.371],["Garuda Sakti",0.475,101.383],["Arifin Ahmad",0.475,101.425],
+["Sudirman",0.537,101.447],["SM Amin",0.523,101.421],["Arengka",0.505,101.405],
+["Marpoyan Damai",0.451,101.443],["Rumbai",0.553,101.428]].forEach(t=>
+L.marker([t[1],t[2]]).addTo(peta).bindPopup(`<b>${t[0]}</b><br>Titik rawan genangan`))}
+function masuk(){const n=prompt("Mode prototipe, tanpa kata sandi. Nama tampilan kamu:");
+if(n){localStorage.setItem("pengguna",n);sapa()}}
+function sapa(){const j=new Date().getHours(),w=j<11?"pagi":j<15?"siang":j<19?"sore":"malam";
+const n=localStorage.getItem("pengguna");sapaan.textContent=`Selamat ${w}${n?", "+n:""}, warga Pekanbaru`;
+if(n)nama.value=n}
+setInterval(()=>jam.textContent=new Date().toLocaleTimeString("id-ID"),1000);
+sapa();tampilkan();ambilCuaca();setInterval(ambilCuaca,600000);
+</script></body></html>
