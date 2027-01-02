@@ -66,20 +66,34 @@ nav button{background:none;color:#0d2f57;border-radius:0}nav button.aktif{color:
 <script>
 const KEC=["Tampan","Marpoyan Damai","Bukit Raya","Tenayan Raya","Kulim","Sail","Pekanbaru Kota","Sukajadi","Senapelan","Lima Puluh","Payung Sekaki","Rumbai","Rumbai Barat","Rumbai Timur","Binawidya"];
 kecamatan.innerHTML=KEC.map(k=>`<option>${k}</option>`).join("");
-let laporan=JSON.parse(localStorage.getItem("laporan")||"[]");
+// ===== SUPABASE: URL sudah terisi, tinggal tempel Publishable key dari Settings > API Keys =====
+const SUPABASE_URL="https://lutprwehqjlkqquonwxm.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_qIu-cmPzX8itzeo-KZKK4Q_MerO7EAi";
+const headersSB={"apikey":SUPABASE_ANON_KEY,"Content-Type":"application/json"};
+let laporan=[];
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function muatLaporan(){try{const r=await fetch(SUPABASE_URL+"/rest/v1/laporan?select=*&order=created_at.desc",{headers:headersSB});
+if(!r.ok)throw new Error(await r.text());laporan=await r.json();tampilkan()}
+catch(e){daftar.innerHTML="Laporan gagal dimuat. Cek SUPABASE_URL dan anon key."}}
+async function ubahLaporan(id,perubahan){const r=await fetch(SUPABASE_URL+"/rest/v1/laporan?id=eq."+id,
+{method:"PATCH",headers:headersSB,body:JSON.stringify(perubahan)});if(!r.ok)throw new Error(await r.text())}
 function buka(id,btn){document.querySelectorAll(".bagian").forEach(x=>x.classList.remove("aktif"));
 document.getElementById(id).classList.add("aktif");
 document.querySelectorAll("nav button").forEach(x=>x.classList.remove("aktif"));btn.classList.add("aktif")}
-function simpan(){localStorage.setItem("laporan",JSON.stringify(laporan));tampilkan()}
-function kirimLaporan(){laporan.unshift({nama:nama.value,kategori:kategori.value,lokasi:lokasi.value,
-kecamatan:kecamatan.value,tinggi:tinggi.value,urgensi:urgensi.value,keterangan:keterangan.value,
-status:"Baru",dukungan:0,waktu:new Date().toLocaleString("id-ID")});simpan();alert("Laporan terkirim")}
-function dukung(i){laporan[i].dukungan++;simpan()}
-function gantiStatus(i){const s=["Baru","Diproses","Selesai"];
-laporan[i].status=s[(s.indexOf(laporan[i].status)+1)%3];simpan()}
-function kartu(l,i){return `<div class="kartu"><b>${l.kategori}</b> — ${l.lokasi} (${l.kecamatan})<br>
-<span class="kecil">${l.waktu} • Urgensi ${l.urgensi} • Status ${l.status}</span>
-<p>${l.keterangan||""} ${l.tinggi?`Ketinggian air: ${l.tinggi} cm.`:""}</p>
+async function kirimLaporan(){try{const data={nama:nama.value,kategori:kategori.value,lokasi:lokasi.value,
+kecamatan:kecamatan.value,tinggi:tinggi.value?Number(tinggi.value):null,urgensi:urgensi.value,
+keterangan:keterangan.value,status:"Baru",dukungan:0};
+const r=await fetch(SUPABASE_URL+"/rest/v1/laporan",{method:"POST",
+headers:{...headersSB,"Prefer":"return=representation"},body:JSON.stringify(data)});
+if(!r.ok)throw new Error(await r.text());await muatLaporan();alert("Laporan terkirim ke server")}
+catch(e){alert("Gagal kirim laporan: "+e.message)}}
+async function dukung(i){try{await ubahLaporan(laporan[i].id,{dukungan:(laporan[i].dukungan||0)+1});await muatLaporan()}catch(e){alert("Gagal memperbarui dukungan.")}}
+async function gantiStatus(i){const s=["Baru","Diproses","Selesai"];
+try{await ubahLaporan(laporan[i].id,{status:s[(s.indexOf(laporan[i].status)+1)%3]});await muatLaporan()}catch(e){alert("Gagal mengganti status.")}}
+function kartu(l,i){const waktu=l.created_at?new Date(l.created_at).toLocaleString("id-ID"):"";
+return `<div class="kartu"><b>${esc(l.kategori)}</b> — ${esc(l.lokasi)} (${esc(l.kecamatan)})<br>
+<span class="kecil">${esc(l.nama||"Warga")} • ${waktu} • Urgensi ${esc(l.urgensi)} • Status ${esc(l.status)}</span>
+<p>${esc(l.keterangan||"")} ${l.tinggi?`Ketinggian air: ${esc(l.tinggi)} cm.`:""}</p>
 <button onclick="dukung(${i})">Saya juga terdampak (${l.dukungan})</button>
 <button onclick="gantiStatus(${i})">Ganti status</button>
 <a target="_blank" href="https://www.google.com/maps/search/${encodeURIComponent(l.lokasi+" "+l.kecamatan+" Pekanbaru")}">Buka di Google Maps</a></div>`}
@@ -108,5 +122,5 @@ function sapa(){const j=new Date().getHours(),w=j<11?"pagi":j<15?"siang":j<19?"s
 const n=localStorage.getItem("pengguna");sapaan.textContent=`Selamat ${w}${n?", "+n:""}, warga Pekanbaru`;
 if(n)nama.value=n}
 setInterval(()=>jam.textContent=new Date().toLocaleTimeString("id-ID"),1000);
-sapa();tampilkan();ambilCuaca();setInterval(ambilCuaca,600000);
+sapa();tampilkan();muatLaporan();setInterval(muatLaporan,5000);ambilCuaca();setInterval(ambilCuaca,600000);
 </script></body></html>
